@@ -1,6 +1,8 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.tokens import RefreshToken
+from .models import Ride, RideRequest, Rating
+from django.utils import timezone
 
 User = get_user_model()
 
@@ -41,3 +43,31 @@ class LoginSerializer(serializers.Serializer):
         if not user.is_active:
             raise serializers.ValidationError("Account is inactive.")
         return user
+
+
+
+class RideSerializer(serializers.ModelSerializer):
+    driver = serializers.ReadOnlyField(source='driver.username')
+
+    class Meta:
+        model = Ride
+        fields = ['id', 'driver', 'origin', 'destination', 'departure_time', 'available_seats', 'cost', 'notes', 'created_at']
+
+
+class RideRequestSerializer(serializers.ModelSerializer):
+    rider = serializers.ReadOnlyField(source='rider.username')
+    ride_details = RideSerializer(source='ride', read_only=True)
+
+    class Meta:
+        model = RideRequest
+        fields = ['id', 'ride', 'ride_details', 'rider', 'status', 'created_at']
+
+
+
+class RatingSerializer(serializers.ModelSerializer):
+    rater = serializers.ReadOnlyField(source='rater.username')
+    rated_user = serializers.ReadOnlyField(source='rated_user.username')
+
+    class Meta:
+        model = Rating
+        fields = ['id', 'ride', 'rater', 'rated_user', 'score', 'comment', 'created_at']
